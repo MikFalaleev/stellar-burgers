@@ -1,10 +1,26 @@
 import { ProfileOrdersUI } from '@ui-pages';
-import { TOrder } from '@utils-types';
-import { FC } from 'react';
+import { FC, useEffect } from 'react';
+
+import { useDispatch, useSelector } from '../../services/store';
+import { userOrdersConnect, userOrdersDisconnect } from '@slices';
+import { selectUserOrders } from '@selectors';
+import { getCookie } from '../../utils/cookie';
+
+const WS_BASE_URL = (process.env.BURGER_API_URL || '')
+  .replace(/^http/, 'ws')
+  .replace(/\/api\/?$/, '');
 
 export const ProfileOrders: FC = () => {
-  /** TODO: взять переменную из стора */
-  const orders: TOrder[] = [];
+  const dispatch = useDispatch();
+  const orders = useSelector(selectUserOrders);
+
+  useEffect(() => {
+    const token = (getCookie('accessToken') || '').replace('Bearer ', '');
+    dispatch(userOrdersConnect(`${WS_BASE_URL}/orders?token=${token}`));
+    return () => {
+      dispatch(userOrdersDisconnect());
+    };
+  }, [dispatch]);
 
   return <ProfileOrdersUI orders={orders} />;
 };
