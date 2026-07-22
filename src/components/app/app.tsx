@@ -53,7 +53,10 @@ const App = () => {
   };
 
   return (
-    <div className={styles.app}>
+    <div
+      className={styles.app}
+      style={background ? { pointerEvents: 'none' } : undefined}
+    >
       <AppHeader />
 
       <Routes location={background || location}>
