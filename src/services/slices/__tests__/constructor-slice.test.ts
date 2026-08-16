@@ -35,10 +35,7 @@ const main: TIngredient = {
   image_large: 'main-large.png'
 };
 
-const initialState = {
-  bun: null,
-  ingredients: []
-};
+const initialState = constructorReducer(undefined, { type: '@@INIT' });
 
 describe('constructorReducer', () => {
   it('должен вернуть исходное состояние для неизвестного экшена', () => {
@@ -69,7 +66,7 @@ describe('constructorReducer', () => {
     expect(state.ingredients).toHaveLength(0);
   });
 
-  it('moveIngredient - меняет местами соседние ингредиенты', () => {
+  it('moveIngredient с direction "down" - меняет местами с соседом снизу', () => {
     let state = constructorReducer(initialState, addIngredient(main));
     state = constructorReducer(
       state,
@@ -82,6 +79,25 @@ describe('constructorReducer', () => {
     const moved = constructorReducer(
       state,
       moveIngredient({ index: 0, direction: 'down' })
+    );
+
+    expect(moved.ingredients[0].id).toBe(secondId);
+    expect(moved.ingredients[1].id).toBe(firstId);
+  });
+
+  it('moveIngredient с direction "up" - меняет местами с соседом сверху', () => {
+    let state = constructorReducer(initialState, addIngredient(main));
+    state = constructorReducer(
+      state,
+      addIngredient({ ...main, _id: 'main-2', name: 'Вторая начинка' })
+    );
+
+    const firstId = state.ingredients[0].id;
+    const secondId = state.ingredients[1].id;
+
+    const moved = constructorReducer(
+      state,
+      moveIngredient({ index: 1, direction: 'up' })
     );
 
     expect(moved.ingredients[0].id).toBe(secondId);

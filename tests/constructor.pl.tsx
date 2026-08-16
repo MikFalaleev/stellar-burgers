@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
 
-// эти же данные лежат в tests/hars/ingredients.har - меняешь тут, поменяй и там
 const BUN_NAME = 'Флюоресцентная булка R2-D3';
 const MAIN_NAME = 'Мясо бессмертных моллюсков Protostomia';
+const ORDER_NUMBER = 12345;
 
-// проверяем добавление ингредиентов (булки и начинки) в конструктор бургера
+const constructorSection = (page: import('@playwright/test').Page) =>
+  page.locator('section', { hasText: 'Оформить заказ' });
+
 test.describe('Добавление ингредиентов в конструктор', () => {
   test.beforeEach(async ({ page }) => {
     await page.routeFromHAR('./tests/hars/ingredients.har', {
@@ -18,8 +20,10 @@ test.describe('Добавление ингредиентов в конструк
   test('булка и начинка добавляются в конструктор по клику на "Добавить"', async ({
     page
   }) => {
-    await expect(page.getByText('Выберите булки').first()).toBeVisible();
-    await expect(page.getByText('Выберите начинку')).toBeVisible();
+    const constructor = constructorSection(page);
+
+    await expect(constructor.getByText('Выберите булки').first()).toBeVisible();
+    await expect(constructor.getByText('Выберите начинку')).toBeVisible();
 
     const bunCard = page.locator('li', { hasText: BUN_NAME });
     await bunCard.getByText('Добавить').click();
@@ -27,18 +31,16 @@ test.describe('Добавление ингредиентов в конструк
     const mainCard = page.locator('li', { hasText: MAIN_NAME });
     await mainCard.getByText('Добавить').click();
 
-    await expect(page.getByText(`${BUN_NAME} (верх)`)).toBeVisible();
-    await expect(page.getByText(`${BUN_NAME} (низ)`)).toBeVisible();
     await expect(
-      page
-        .locator('li', { hasText: MAIN_NAME })
-        .filter({ hasNotText: 'Добавить' })
+      constructor.getByText(`${BUN_NAME} (верх)`)
     ).toBeVisible();
+    await expect(
+      constructor.getByText(`${BUN_NAME} (низ)`)
+    ).toBeVisible();
+    await expect(constructor.getByText(MAIN_NAME)).toBeVisible();
   });
 });
 
-// проверяем открытие/закрытие модального окна ингредиента и то, что в нём
-// показываются данные именно того ингредиента, по которому кликнули
 test.describe('Модальное окно ингредиента', () => {
   test.beforeEach(async ({ page }) => {
     await page.routeFromHAR('./tests/hars/ingredients.har', {
@@ -86,12 +88,14 @@ test.describe('Модальное окно ингредиента', () => {
     await bunCard.getByText(BUN_NAME).click();
     await expect(page.getByText('Детали ингредиента')).toBeVisible();
 
-    await page.mouse.click(5, 5);
+    await page
+      .locator('#modals > div')
+      .last()
+      .click({ position: { x: 10, y: 10 } });
     await expect(page.getByText('Детали ингредиента')).not.toBeVisible();
   });
 });
 
-// проверяем полный процесс оформления заказа
 test.describe('Оформление заказа', () => {
   test.beforeEach(async ({ page }) => {
     await page.routeFromHAR('./tests/hars/ingredients.har', {
@@ -125,6 +129,9 @@ test.describe('Оформление заказа', () => {
   test('сборка бургера, оформление заказа, проверка номера и очистки конструктора', async ({
     page
   }) => {
+    const constructor = constructorSection(page);
+    const orderModal = page.locator('#modals');
+
     const bunCard = page.locator('li', { hasText: BUN_NAME });
     await bunCard.getByText('Добавить').click();
     const mainCard = page.locator('li', { hasText: MAIN_NAME });
@@ -132,13 +139,15 @@ test.describe('Оформление заказа', () => {
 
     await page.getByText('Оформить заказ').click();
 
-    await expect(page.getByText('идентификатор заказа')).toBeVisible();
-    await expect(page.getByText('12345')).toBeVisible();
+    await expect(orderModal.getByText('идентификатор заказа')).toBeVisible();
+    await expect(orderModal.getByText(String(ORDER_NUMBER))).toBeVisible();
 
-    await expect(page.getByText('Выберите булки').first()).toBeVisible();
-    await expect(page.getByText('Выберите начинку')).toBeVisible();
+    await expect(constructor.getByText('Выберите булки').first()).toBeVisible();
+    await expect(constructor.getByText('Выберите начинку')).toBeVisible();
 
     await page.locator('#modals button[type="button"]').click();
-    await expect(page.getByText('идентификатор заказа')).not.toBeVisible();
+    await expect(
+      orderModal.getByText('идентификатор заказа')
+    ).not.toBeVisible();
   });
 });

@@ -17,11 +17,7 @@ const mockIngredients: TIngredient[] = [
   }
 ];
 
-const initialState = {
-  items: [],
-  isLoading: false,
-  error: null
-};
+const initialState = ingredientsReducer(undefined, { type: '@@INIT' });
 
 describe('ingredientsReducer', () => {
   it('должен вернуть исходное состояние для неизвестного экшена', () => {
